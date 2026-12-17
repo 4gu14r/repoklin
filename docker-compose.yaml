@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 10s
@@ -28,12 +28,15 @@ services:
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
       JAVA_OPTS: ${JAVA_OPTS}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-erudite-mission-l3x0l}
+      FIREBASE_DATABASE_ID: ${FIREBASE_DATABASE_ID:-ai-studio-repoklin-fec0948d-7d46-4b77-a9dd-6061a19d57e6}
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY}
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -45,7 +48,7 @@ services:
       dockerfile: Dockerfile
     image: repoklin-frontend:local
     ports:
-      - "8081:80"
+      - "80:80"
     environment:
       - API_URL=${FRONTEND_API_URL}
     depends_on:
