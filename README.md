@@ -64,14 +64,14 @@ with:
 openssl rand -base64 32
 ```
 
-The example JWT value is for local use only. Never use it in a deployed
-environment or commit `.env`.
+Use generated secrets locally and in deployment; never commit `.env`.
 
 Enable the Google provider in Firebase Console under Authentication, and add
 `localhost` (and the deployed web hostname, if applicable) to the authorized
-domains. The browser client uses the Firebase project configuration in
-`firebase-applet-config.json`; the backend validates Firebase ID tokens using
-`FIREBASE_WEB_API_KEY`.
+domains. Set `FIREBASE_WEB_API_KEY` in `.env` to your Firebase project's web
+API key; the backend uses it to validate Firebase ID tokens. The checked-in
+`firebase-applet-config.json` is a template and intentionally contains no API
+key.
 
 Build and start all services:
 
