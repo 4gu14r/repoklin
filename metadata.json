@@ -1,0 +1,5 @@
+{
+  "name": "repoklin",
+  "description": "Full-stack credential vault and authentication manager with Express JWT backend and React frontend.",
+  "requestFramePermissions": []
+}

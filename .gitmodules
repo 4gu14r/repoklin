@@ -1,6 +1,6 @@
 [submodule "srvback"]
 	path = srvback
-	url = https://github.com/4gu14r/srvback.git
+	url = https://github.com/repoklin/srvback.git
 [submodule "appfront"]
 	path = appfront
-	url = https://github.com/4gu14r/appfront.git
+	url = https://github.com/repoklin/appfront.git

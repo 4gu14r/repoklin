@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "VaultUser": {
+      "title": "VaultUser",
+      "description": "User vault metadata storing PBKDF2 salt and AES-GCM master key verifier for zero-knowledge client encryption.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the vault owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "salt": {
+          "type": "string",
+          "description": "Base64-encoded random 16-byte PBKDF2 salt.",
+          "minLength": 16,
+          "maxLength": 64
+        },
+        "verifierCiphertext": {
+          "type": "string",
+          "description": "Base64-encoded AES-GCM ciphertext verifying the master passphrase.",
+          "minLength": 16,
+          "maxLength": 256
+        },
+        "verifierIv": {
+          "type": "string",
+          "description": "Base64-encoded 12-byte IV for verifierCiphertext.",
+          "minLength": 12,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "salt",
+        "verifierCiphertext",
+        "verifierIv",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaultItem": {
+      "title": "VaultItem",
+      "description": "Client-encrypted vault entry covering credentials, crypto seed phrases, payment methods, IDs, and secure notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the item owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["credential", "crypto", "payment", "identity", "note"],
+          "description": "Vault category classification."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title for fast filtering and listing.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "encryptedPayload": {
+          "type": "string",
+          "description": "Base64-encoded AES-256-GCM ciphertext containing all sensitive fields.",
+          "minLength": 16,
+          "maxLength": 16000
+        },
+        "iv": {
+          "type": "string",
+          "description": "Base64-encoded 12-byte AES-GCM initialization vector.",
+          "minLength": 12,
+          "maxLength": 64
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the item is pinned as a favorite."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "kind",
+        "title",
+        "encryptedPayload",
+        "iv",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/vaultUsers/{userId}": {
+      "schema": { "$ref": "#/entities/VaultUser" },
+      "description": "Per-user vault key derivation metadata (salt + AES-GCM verifier)."
+    },
+    "/vaultUsers/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/VaultItem" },
+      "description": "Subcollection storing client-side encrypted vault items belonging to userId."
+    }
+  }
+}
