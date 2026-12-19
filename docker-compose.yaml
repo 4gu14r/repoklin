@@ -32,7 +32,8 @@ services:
     ports:
       - "80:80"
     environment:
-      - API_URL=${FRONTEND_API_URL:-http://localhost:8080}
+      API_URL: ${FRONTEND_API_URL:-}
+      APP_CHECK_RECAPTCHA_SITE_KEY: ${APP_CHECK_RECAPTCHA_SITE_KEY:-}
     depends_on:
       srvback:
         condition: service_healthy
