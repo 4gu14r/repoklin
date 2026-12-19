@@ -56,7 +56,8 @@ URLs in `.gitmodules`.
 3. Configure the backend runtime identity with least-privilege Firestore access.
 4. Keep service-account credentials outside Git and outside frontend assets.
 5. Configure authorized domains for the web client.
-6. Set the correct Firebase project ID and database ID in the local environment.
+6. Deploy the deny-by-default client rules with `firebase deploy --only firestore:rules`.
+7. Set the correct Firebase project ID and database ID in the local environment.
 
 For local backend development, Application Default Credentials are preferred:
 
