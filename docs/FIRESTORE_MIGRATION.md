@@ -60,12 +60,18 @@ are registered and verified in Firebase Console.
 3. Confirm the expected number of entries, open representative entries of
    each kind, check favorites and OTP fields, and confirm create/update/delete
    from a second session where appropriate.
-4. Export a fresh recovery copy using the new client and store it securely.
-5. Only after the owner has verified the data may the legacy environment be
-   retired under the organization's retention policy.
+4. Confirm that the user has a separate recovery strategy for the vault key.
+   Trusted-device pairing protects against loss of one device, but it does not
+   recover a vault after every trusted device is lost.
+5. Only after the owner has verified the imported entries and key recovery
+   strategy may the legacy environment be retired under the organization's
+   retention policy.
 
-A CSV export is plaintext. Delete temporary copies securely after verification
-and retain only an encrypted backup according to the account's recovery policy.
+**Important:** the current CSV export is plaintext and is not an encrypted
+vault backup. Keep it only in a private, encrypted offline location, and
+securely delete temporary copies after verification. Kripta does not yet
+provide a first-party encrypted export/restore file. Do not delete the
+PostgreSQL backup until the migration and rollback window are complete.
 
 ## 5. Add another trusted device
 
