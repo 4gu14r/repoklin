@@ -108,6 +108,13 @@ Run frontend tests/builds from `appfront/` using the tasks documented in its
 README. Integration tests should use Firebase Authentication and Firestore
 Emulators, never production credentials.
 
+## Migration from PostgreSQL
+
+See [docs/FIRESTORE_MIGRATION.md](docs/FIRESTORE_MIGRATION.md) before
+switching an existing deployment. The guide requires a database backup and
+client-side CSV export/import; the old PostgreSQL volume must not be deleted
+until the encrypted Firestore vault has been verified.
+
 ## Security and limitations
 
 The API must never receive plaintext vault secrets. Firebase Authentication
