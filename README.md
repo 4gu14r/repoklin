@@ -1,20 +1,26 @@
 # Kripta
 
 Kripta is a Kotlin Multiplatform password and personal-data vault. The root
-repository coordinates the frontend and backend, which are maintained as Git
-submodules.
+repository coordinates the frontend and backend as Git submodules.
 
 ## Repository layout
 
 | Path | Repository | Purpose |
 | --- | --- | --- |
-| `appfront/` | `repoklin/appfront` | Compose Multiplatform client (web, Android, iOS, desktop) |
-| `srvback/` | `repoklin/srvback` | Spring Boot API, PostgreSQL persistence, and Firebase token validation |
-| `docker-compose.yaml` | `4gu14r/repoklin` | Local orchestration for PostgreSQL, API, and web client |
+| `appfront/` | `repoklin/appfront` | Compose Multiplatform client |
+| `srvback/` | `repoklin/srvback` | Spring Boot API, Firebase Authentication verification and Firestore persistence |
+| `docker-compose.yaml` | `4gu14r/repoklin` | Local orchestration for API and web client |
 
-### Clone and initialize submodules
+## Architecture
 
-Clone the root repository with its submodules:
+- Google through Firebase Authentication is the only account login.
+- The client sends Firebase ID tokens directly to Spring Boot as Bearer tokens.
+- Spring Boot verifies ID tokens with Firebase Admin SDK and uses Firebase UID for ownership.
+- Cloud Firestore is the persistence layer; PostgreSQL/JPA are not used.
+- The client must encrypt sensitive vault fields before they leave the device. The API stores opaque ciphertext only.
+- Firestore Admin SDK bypasses Firestore Security Rules, so backend authorization and least-privilege IAM are required.
+
+## Clone and initialize submodules
 
 ```sh
 git clone --recurse-submodules https://github.com/4gu14r/repoklin.git
@@ -28,10 +34,8 @@ git submodule update --init --recursive
 git submodule status
 ```
 
-Each submodule is a separate Git repository. Make and commit frontend or
-backend changes inside the corresponding directory, push them and merge their
-pull requests first. Then update the root repository's recorded submodule
-commit:
+Each submodule is an independent Git repository. Merge its PR first, then update
+the root repository's recorded submodule commit:
 
 ```sh
 git -C appfront fetch origin
@@ -42,71 +46,75 @@ git add appfront srvback
 git commit -m "Update application submodules"
 ```
 
-The root `.gitmodules` file contains the canonical submodule URLs. Do not copy
-the contents of a submodule into the root repository or change its URL to a
-local path. A root commit records only the submodule commit IDs, not the
-submodule files themselves.
+Do not copy submodule contents into the root repository or change canonical
+URLs in `.gitmodules`.
 
-## Run with Docker
+## Firebase setup
 
-Requirements: Docker Engine and the Docker Compose plugin. Port 80 must be
-available for the web app; the API uses port 8080.
+1. Create/select the Firebase project and enable Google in Authentication.
+2. Create the Firestore database.
+3. Configure the backend runtime identity with least-privilege Firestore access.
+4. Keep service-account credentials outside Git and outside frontend assets.
+5. Configure authorized domains for the web client.
+6. Deploy the deny-by-default client rules with `firebase deploy --only firestore:rules`.
+7. Set the correct Firebase project ID and database ID in the local environment.
+
+For local backend development, Application Default Credentials are preferred:
+
+```sh
+gcloud auth application-default login
+gcloud config set project "$FIREBASE_PROJECT_ID"
+```
+
+For Docker Compose, set `GOOGLE_APPLICATION_CREDENTIALS_HOST` to the absolute
+path of a local service-account JSON file. Mount it read-only; never commit it.
+A dedicated local development service account is preferable to production
+credentials.
+
+## Run with Docker Compose
+
+Requirements: Docker Engine, Docker Compose plugin, Firebase project, and
+credentials configured as described above.
 
 ```sh
 cp .env.example .env
-```
-
-For local development, replace `POSTGRES_PASSWORD`,
-`SPRING_DATASOURCE_PASSWORD`, and `JWT_SECRET` in `.env`. Generate a JWT key
-with:
-
-```sh
-openssl rand -base64 32
-```
-
-Use generated secrets locally and in deployment; never commit `.env`.
-
-Enable the Google provider in Firebase Console under Authentication, and add
-`localhost` (and the deployed web hostname, if applicable) to the authorized
-domains. Set `FIREBASE_WEB_API_KEY` in `.env` to your Firebase project's web
-API key; the backend uses it to validate Firebase ID tokens. The checked-in
-`firebase-applet-config.json` is a template and intentionally contains no API
-key.
-
-Build and start all services:
-
-```sh
+# Edit .env and set Firebase project, credential path and allowed origins.
+docker compose config
 docker compose up --build -d
 ```
 
-Open the app at <http://localhost>. The API health endpoint is
+The web client is served at <http://localhost>. The API health endpoint is
 <http://localhost:8080/actuator/health>.
 
 Useful commands:
 
 ```sh
-docker compose logs -f
 docker compose ps
+docker compose logs -f srvback
 docker compose down
 ```
 
-`docker compose down` stops and removes the containers but keeps the named
-PostgreSQL volume. Do not use `docker compose down -v` unless you intend to
-delete local database data.
+There is no PostgreSQL service or persistent SQL volume.
 
-## Run the projects individually
+## Tests
 
-See [`appfront/README.md`](appfront/README.md) for client build/run tasks and
-[`srvback/README.md`](srvback/README.md) for API configuration, endpoints, and
-tests.
+Run backend tests from `srvback/`:
 
-## Configuration and sensitive data
+```sh
+./gradlew test
+```
 
-`.env.example` contains local-development values; copy it to `.env` and
-replace development passwords and the JWT key. The Firebase web API key is a
-public client identifier, not a server secret; restrict its use in Google
-Cloud/Firebase settings. Never commit credentials, private tokens, user
-exports, or personal data.
+Run frontend tests/builds from `appfront/` using the tasks documented in its
+README. Integration tests should use Firebase Authentication and Firestore
+Emulators, never production credentials.
 
-CSV files containing account or personal information are intentionally not
-stored in this repository. Use synthetic data for examples and tests.
+## Security and limitations
+
+The API must never receive plaintext vault secrets. Firebase Authentication
+proves account identity; it does not encrypt the vault. The frontend's
+end-to-end encryption and trusted-device key lifecycle are release-blocking
+requirements. Do not use the application with real secrets until those
+requirements are implemented and independently tested.
+
+Never commit `.env`, service-account files, OAuth client secrets, vault
+exports, ID tokens, passwords, seed phrases, or user data.
