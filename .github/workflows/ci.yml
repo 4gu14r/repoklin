@@ -23,7 +23,7 @@ jobs:
           submodules: recursive
 
       - name: Validate Docker Compose configuration
-        run: docker compose --env-file .env.example -f docker-compose.yml config --quiet
+        run: docker compose --env-file .env.example -f docker-compose.yaml config --quiet
 
       - name: Validate Firebase project configuration
         run: |
