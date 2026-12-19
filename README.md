@@ -83,7 +83,14 @@ docker compose config
 docker compose up --build -d
 ```
 
-The web client is served at <http://localhost>. The API health endpoint is
+The web client is served at <http://localhost>. The Nginx container proxies
+same-origin `/api/*` requests to the backend service, so browsers do not need
+to call a hard-coded `localhost:8080` URL. Set `FRONTEND_API_URL` only when
+the browser must call an external API origin directly; that origin must allow
+the configured CORS origin. Set `APP_CHECK_RECAPTCHA_SITE_KEY` to the public
+reCAPTCHA v3 site key registered for this Web app in Firebase App Check. The
+key is generated into `runtime-config.js` at container startup; it is not a
+secret. The API health endpoint remains
 <http://localhost:8080/actuator/health>.
 
 Useful commands:
