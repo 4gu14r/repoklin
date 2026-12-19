@@ -6,8 +6,12 @@
 - The Kotlin Multiplatform client sends Firebase ID tokens to the Spring Boot API.
 - Spring Boot verifies every ID token with Firebase Admin SDK and derives the owner from the verified Firebase UID.
 - The backend is the only runtime allowed to access Cloud Firestore. It uses a dedicated service identity with least-privilege IAM.
-- Vault documents are stored at `users/{firebaseUid}/vaultEntries/{entryId}`.
-- The backend stores opaque client-encrypted payloads only. It must never decrypt vault secrets.
+- Vault documents are stored at `users/{firebaseUid}/vaultEntries/{clientGeneratedEntryId}`.
+- The client encrypts all sensitive fields with AES-256-GCM before network transmission.
+- The backend stores only a versioned opaque envelope and generic outer metadata. It must never decrypt vault secrets.
+- A per-UID immutable SHA-256 fingerprint of the random vault data key is stored at `users/{uid}/vaultMetadata/current`; the raw key is never sent to the backend.
+- Create/update/delete verify the registered key fingerprint inside the same Firestore transaction as the record mutation.
+- Trusted-device transfer envelopes expire after five minutes and can be atomically claimed once.
 
 **Important:** Firestore Admin SDK bypasses Firestore Security Rules. Rules do not replace authorization in the Spring API. Every API read, update, and delete must scope its Firestore reference to the UID extracted from the verified token. Never trust a UID, email, owner ID, or role supplied by the client.
 
@@ -37,14 +41,14 @@ firebase deploy --only firestore:rules
 ## 4. Vault document invariants
 
 Each document contains only:
-- a server-generated document ID;
-- a permitted non-secret kind/title/favorite field;
-- a versioned authenticated-encryption algorithm identifier;
-- an encrypted payload;
-- a fresh nonce/IV for the encryption operation;
+- a 128-bit client-generated document ID authenticated as AES-GCM associated data;
+- a SHA-256 fingerprint of the registered random vault key;
+- generic non-secret outer kind/title/favorite fields;
+- the versioned authenticated-encryption algorithm identifier;
+- a fresh 96-bit nonce and encrypted payload with authentication tag;
 - schema version and server timestamps.
 
-No plaintext secret field is accepted or stored. The frontend must use authenticated encryption before any network request. Legacy JSON payloads are not encrypted and must never be silently treated as ciphertext; migration must be explicit and user-safe.
+No plaintext secret field is accepted or stored. The frontend must use authenticated encryption before any network request. Key custody is platform-protected and a one-time encrypted trusted-device pairing flow is available. If all trusted devices are lost, the vault is not currently recoverable; the app must never generate a replacement key for existing ciphertext. Legacy JSON payloads are not encrypted and must never be silently treated as ciphertext; migration must be explicit and user-safe. The current CSV export is plaintext; first-party encrypted backup/export is not yet implemented.
 
 ## 5. Adversarial tests required before release
 
@@ -55,12 +59,15 @@ No plaintext secret field is accepted or stored. The frontend must use authentic
 5. User B cannot list user A's documents.
 6. User B cannot read, update, or delete user A's known document ID.
 7. Missing and foreign-owned IDs do not reveal whether another user's record exists.
-8. Missing/invalid App Check token is rejected when enforcement is enabled.
-9. Unapproved browser origins fail CORS.
-10. Oversized payloads and invalid field values are rejected.
-11. Logs contain no sensitive values.
-12. Firestore direct client SDK read/write attempts are denied by rules.
+8. Missing/invalid App Check token is rejected on protected endpoints.
+9. A record write/delete with a stale key fingerprint is rejected atomically.
+10. Device-key transfers are UID-scoped, expire after five minutes, and can be claimed only once.
+11. Concurrent first-device initialization cannot silently replace the first key fingerprint.
+12. Unapproved browser origins fail CORS.
+13. Oversized payloads and invalid field values are rejected.
+14. Logs contain no sensitive values.
+15. Firestore direct client SDK read/write attempts are denied by rules.
 
 ## 6. Release gate
 
-Kripta is not production-ready until end-to-end encryption, secure device key storage/recovery, trusted-device enrollment, platform authentication, Firestore integration tests, App Check, and cross-user authorization tests all pass. A successful compile alone is insufficient.
+Kripta is not production-ready until end-to-end encryption, secure device key storage/recovery, trusted-device enrollment, platform authentication, Firestore/Auth Emulator integration tests, App Check provider validation on real registered apps, cross-user authorization tests, rate limiting, log redaction, pagination, and a first-party encrypted backup/export or reviewed recovery process all pass. Desktop currently relies on a registered App Check debug token and is not production-ready while server-side App Check enforcement is enabled. A successful compile alone is insufficient.
