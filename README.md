@@ -144,11 +144,21 @@ until the encrypted Firestore vault has been verified.
 
 ## Security and limitations
 
-The API must never receive plaintext vault secrets. Firebase Authentication
-proves account identity; it does not encrypt the vault. The frontend's
-end-to-end encryption and trusted-device key lifecycle are release-blocking
-requirements. Do not use the application with real secrets until those
-requirements are implemented and independently tested.
+The client encrypts sensitive vault records locally with AES-256-GCM
+before they reach the API or Firestore. The backend stores ciphertext and
+approved metadata only; it does not receive the vault data key. Trusted-device
+pairing transfers encrypted key material through a short-lived, single-use
+flow. Legacy plaintext exports are not automatically encrypted backups:
+migration is an explicit client-side process, and the original export must be
+protected until migration is verified.
+
+The source implementation and repository CI cover encryption, key transfer,
+encrypted backup/restore, legacy migration, UID authorization, App Check
+boundaries, CORS, rate limiting, and Docker integration. Production readiness
+still depends on real Firebase IAM/App Check configuration, production edge
+rate limits, device/browser smoke tests, biometric policy decisions, and
+migration/rollback validation. Do not treat a passing build as evidence that
+those deployment gates have been completed.
 
 Never commit `.env`, service-account files, OAuth client secrets, vault
 exports, ID tokens, passwords, seed phrases, or user data.
