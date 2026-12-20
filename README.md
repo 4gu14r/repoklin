@@ -94,6 +94,16 @@ key is generated into `runtime-config.js` at container startup; it is not a
 secret. The API health endpoint remains
 <http://localhost:8080/actuator/health>.
 
+App Check is enabled by default in the Compose configuration. Register the
+actual Android, iOS and Web apps/providers in Firebase App Check and set the
+real Web reCAPTCHA site key before release. For local Firebase Emulator
+development only, set `FIRESTORE_EMULATOR_HOST` and/or
+`FIREBASE_AUTH_EMULATOR_HOST` to loopback addresses and explicitly set
+`FIREBASE_APP_CHECK_EMULATOR_BYPASS_ENABLED=true`. The backend accepts this
+bypass only for `localhost`, `127.0.0.1` or `::1`; remote, malformed or
+mixed emulator endpoints still require App Check. Keep the bypass flag
+`false`, keep App Check enabled, and leave emulator hosts unset in production.
+
 Compose uses a dedicated bridge subnet with stable container addresses so the
 backend can trust only the frontend Nginx proxy for `X-Forwarded-For`. The
 default proxy address is `172.30.250.2`, and the backend trusts only
