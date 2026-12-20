@@ -67,11 +67,25 @@ are registered and verified in Firebase Console.
    strategy may the legacy environment be retired under the organization's
    retention policy.
 
-**Important:** the current CSV export is plaintext and is not an encrypted
-vault backup. Keep it only in a private, encrypted offline location, and
-securely delete temporary copies after verification. Kripta does not yet
-provide a first-party encrypted export/restore file. Do not delete the
-PostgreSQL backup until the migration and rollback window are complete.
+**Important — two different file flows:**
+
+- The legacy PostgreSQL migration still uses the previous client's CSV export.
+  CSV is plaintext, not a backup format. Keep it only in a private,
+  encrypted offline location, transfer it directly to the trusted migration
+  device, and securely delete temporary copies after verification. The new
+  client encrypts each imported entry with the current vault key before it is
+  sent to the API.
+- The current client also supports a local encrypted `.kripta` backup and
+  restore for a vault that already uses the Firebase/Firestore encrypted
+  format. The backup contains the encrypted vault records, is bound to the
+  Firebase account and vault key, and can be restored only when that same
+  account/key is available. It is the recommended ongoing backup for a
+  migrated vault; it does not convert legacy PostgreSQL rows or replace the
+  legacy CSV export/import step above.
+
+Do not delete the PostgreSQL backup until the migration and rollback window
+are complete. Once the new vault is verified, create a `.kripta` backup and
+store it in a private location separate from the device.
 
 ## 5. Add another trusted device
 
