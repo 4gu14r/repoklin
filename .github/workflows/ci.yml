@@ -36,3 +36,6 @@ jobs:
           git submodule status --recursive
           test -d appfront/.git -o -f appfront/.git
           test -d srvback/.git -o -f srvback/.git
+
+      - name: Build both application images from the integrated submodules
+        run: docker compose --env-file .env.example -f docker-compose.yaml build --pull
