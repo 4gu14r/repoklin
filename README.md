@@ -18,6 +18,7 @@ repository coordinates the frontend and backend as Git submodules.
 - Spring Boot verifies ID tokens with Firebase Admin SDK and uses Firebase UID for ownership.
 - Cloud Firestore is the persistence layer; PostgreSQL/JPA are not used.
 - The client must encrypt sensitive vault fields before they leave the device. The API stores opaque ciphertext only.
+- Production client targets are Android, iOS, JavaScript and Wasm. Desktop JVM is experimental and excluded from production support until a production Firebase App Check attestation provider is available.
 - Firestore Admin SDK bypasses Firestore Security Rules, so backend authorization and least-privilege IAM are required.
 
 ## Clone and initialize submodules
