@@ -94,6 +94,15 @@ key is generated into `runtime-config.js` at container startup; it is not a
 secret. The API health endpoint remains
 <http://localhost:8080/actuator/health>.
 
+Compose uses a dedicated bridge subnet with stable container addresses so the
+backend can trust only the frontend Nginx proxy for `X-Forwarded-For`. The
+default proxy address is `172.30.250.2`, and the backend trusts only
+`172.30.250.2/32`; it does not trust the whole Docker subnet. When this subnet
+conflicts with a VPN or local network, change `DOCKER_NETWORK_SUBNET`,
+`APPFRONT_PROXY_IP`, `BACKEND_CONTAINER_IP`, and `TRUSTED_PROXY_CIDRS`
+together in `.env`. Keep `TRUSTED_PROXY_CIDRS` restricted to the exact proxy
+address (a `/32` for IPv4 or `/128` for IPv6), never the complete bridge range.
+
 Useful commands:
 
 ```sh
