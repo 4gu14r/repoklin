@@ -1,0 +1,45 @@
+name: Root Integration CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Validate Docker Compose configuration
+        run: docker compose --env-file .env.example -f docker-compose.yaml config --quiet
+
+      - name: Validate Firebase project configuration
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
+          test -f firestore.rules
+          grep -Fq 'match /{document=**}' firestore.rules
+
+      - name: Verify submodule URLs and checkouts
+        run: |
+          git submodule status --recursive
+          test -d appfront/.git -o -f appfront/.git
+          test -d srvback/.git -o -f srvback/.git
+
+      # Build serially to avoid concurrent Gradle dependency downloads hitting Maven Central rate limits.
+      - name: Build backend image from the integrated submodule
+        run: docker compose --env-file .env.example -f docker-compose.yaml build --pull srvback
+
+      - name: Build frontend image from the integrated submodule
+        run: docker compose --env-file .env.example -f docker-compose.yaml build --pull appfront
