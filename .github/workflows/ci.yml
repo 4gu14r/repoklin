@@ -37,5 +37,9 @@ jobs:
           test -d appfront/.git -o -f appfront/.git
           test -d srvback/.git -o -f srvback/.git
 
-      - name: Build both application images from the integrated submodules
-        run: docker compose --env-file .env.example -f docker-compose.yaml build --pull
+      # Build serially to avoid concurrent Gradle dependency downloads hitting Maven Central rate limits.
+      - name: Build backend image from the integrated submodule
+        run: docker compose --env-file .env.example -f docker-compose.yaml build --pull srvback
+
+      - name: Build frontend image from the integrated submodule
+        run: docker compose --env-file .env.example -f docker-compose.yaml build --pull appfront
